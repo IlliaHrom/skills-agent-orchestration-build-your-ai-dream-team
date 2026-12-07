@@ -1,0 +1,36 @@
+{
+  "projects": [
+    {
+      "name": "Atlas Documentation Refresh",
+      "owner": "Maya Chen",
+      "status": "In progress",
+      "recentActivity": "Updated the quick-start guide 2 hours ago",
+      "priority": "High",
+      "summary": "Refresh contributor docs and examples for the Atlas onboarding flow."
+    },
+    {
+      "name": "Community Event Portal",
+      "owner": "Jordan Patel",
+      "status": "Planning",
+      "recentActivity": "Added workshop requirements yesterday",
+      "priority": "Medium",
+      "summary": "Plan an accessible portal for community meetups, workshops, and registration."
+    },
+    {
+      "name": "Accessibility Audit",
+      "owner": "Sam Rivera",
+      "status": "Active",
+      "recentActivity": "Resolved three keyboard-navigation findings today",
+      "priority": "High",
+      "summary": "Review key team tools for accessibility issues and track fixes to completion."
+    },
+    {
+      "name": "Contributor Analytics",
+      "owner": "Alex Kim",
+      "status": "On hold",
+      "recentActivity": "Paused data-source validation last Friday",
+      "priority": "Low",
+      "summary": "Prototype simple, privacy-conscious insights for project contribution trends."
+    }
+  ]
+}

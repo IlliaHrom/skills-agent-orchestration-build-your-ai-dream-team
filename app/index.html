@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <div>
+          <h1>Project Pulse</h1>
+          <p>Contributor project overview</p>
+        </div>
+      </header>
+
+      <section class="project-grid" id="project-grid" aria-label="Projects" aria-busy="true">
+        <p class="loading-state" role="status" aria-live="polite">Loading projects…</p>
+      </section>
+    </main>
+
+    <script>
+      const projectGrid = document.querySelector("#project-grid");
+
+      function textValue(value) {
+        return typeof value === "string" && value.trim() ? value : "Not specified";
+      }
+
+      function normalizeStatus(value) {
+        const label = textValue(value);
+        const normalized = label.toLowerCase().trim().replace(/[_\s]+/g, "-");
+
+        if (normalized === "active" || normalized === "on-track") {
+          return { normalized: "active", label };
+        }
+        if (normalized === "in-progress" || normalized === "inprogress") {
+          return { normalized: "in-progress", label };
+        }
+        if (normalized === "planned" || normalized === "planning") {
+          return { normalized: "planned", label };
+        }
+        if (normalized === "at-risk" || normalized === "atrisk") {
+          return { normalized: "at-risk", label };
+        }
+        if (normalized === "blocked") {
+          return { normalized: "blocked", label };
+        }
+        if (normalized === "complete" || normalized === "completed" || normalized === "done") {
+          return { normalized: "complete", label };
+        }
+        return { normalized: "unknown", label };
+      }
+
+      function normalizePriority(value) {
+        const label = textValue(value);
+        const normalized = label.toLowerCase().trim().replace(/[_\s]+/g, "-");
+
+        if (["low", "medium", "high", "critical"].includes(normalized)) {
+          return { normalized, label };
+        }
+        return { normalized: "unknown", label };
+      }
+
+      function createBadge(tagName, className, dataKey, dataValue, label) {
+        const badge = document.createElement(tagName);
+        badge.className = className;
+        badge.dataset[dataKey] = dataValue;
+        badge.textContent = label;
+        return badge;
+      }
+
+      function createProjectCard(project) {
+        const article = document.createElement("article");
+        article.className = "project-card";
+
+        const header = document.createElement("header");
+        header.className = "project-card__header";
+
+        const titleGroup = document.createElement("div");
+        const title = document.createElement("h2");
+        title.className = "project-card__title";
+        title.textContent = textValue(project.name);
+
+        const owner = document.createElement("p");
+        owner.className = "project-card__owner";
+        owner.textContent = `Owner: ${textValue(project.owner)}`;
+
+        titleGroup.append(title, owner);
+
+        const status = normalizeStatus(project.status);
+        const statusClass = status.normalized === "unknown"
+          ? "status-badge status-unknown"
+          : `status-badge status-${status.normalized}`;
+        const statusBadge = createBadge(
+          "span",
+          statusClass,
+          "status",
+          status.normalized,
+          status.label
+        );
+        header.append(titleGroup, statusBadge);
+
+        const summary = document.createElement("p");
+        summary.className = "project-card__summary";
+        summary.textContent = textValue(project.summary);
+
+        const meta = document.createElement("dl");
+        meta.className = "project-card__meta";
+
+        const activityGroup = document.createElement("div");
+        const activityTerm = document.createElement("dt");
+        activityTerm.textContent = "Recent activity";
+        const activityDescription = document.createElement("dd");
+        const activity = document.createElement("span");
+        activity.className = "project-card__activity";
+        activity.textContent = textValue(project.recentActivity);
+        activityDescription.append(activity);
+        activityGroup.append(activityTerm, activityDescription);
+
+        const priorityGroup = document.createElement("div");
+        const priorityTerm = document.createElement("dt");
+        priorityTerm.textContent = "Priority";
+        const priorityDescription = document.createElement("dd");
+        const priority = normalizePriority(project.priority);
+        const priorityClass = priority.normalized === "unknown"
+          ? "priority-badge priority-unknown"
+          : `priority-badge priority-${priority.normalized}`;
+        const priorityBadge = createBadge(
+          "span",
+          priorityClass,
+          "priority",
+          priority.normalized,
+          priority.label
+        );
+        priorityDescription.append(priorityBadge);
+        priorityGroup.append(priorityTerm, priorityDescription);
+
+        meta.append(activityGroup, priorityGroup);
+        article.append(header, summary, meta);
+        return article;
+      }
+
+      function showState(className, message, role) {
+        projectGrid.replaceChildren();
+        const state = document.createElement("p");
+        state.className = className;
+        if (role) {
+          state.setAttribute("role", role);
+          state.setAttribute("aria-live", "polite");
+        }
+        state.textContent = message;
+        projectGrid.append(state);
+      }
+
+      async function loadProjects() {
+        try {
+          const response = await fetch("./project-data.json", { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`Could not load project data (${response.status})`);
+          }
+
+          const data = await response.json();
+          if (!data || !Array.isArray(data.projects)) {
+            throw new Error("Project data has an invalid format");
+          }
+
+          if (data.projects.length === 0) {
+            showState("empty-state", "No projects to display.", "status");
+            return;
+          }
+
+          const fragment = document.createDocumentFragment();
+          for (const project of data.projects) {
+            if (project && typeof project === "object") {
+              fragment.append(createProjectCard(project));
+            }
+          }
+          projectGrid.replaceChildren(fragment);
+        } catch (error) {
+          showState(
+            "error-state",
+            "Unable to load project data. Please check that project-data.json is available and valid.",
+            "alert"
+          );
+        } finally {
+          projectGrid.setAttribute("aria-busy", "false");
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
